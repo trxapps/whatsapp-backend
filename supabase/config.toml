@@ -1,0 +1,7 @@
+project_id = "whatsapp-backend"
+
+[functions.whatsapp-webhook]
+verify_jwt = false
+
+[functions.whatsapp-send-messages]
+verify_jwt = false
