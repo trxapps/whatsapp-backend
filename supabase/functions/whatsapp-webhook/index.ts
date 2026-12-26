@@ -1,22 +1,36 @@
 import {
+  constantTimeEqual,
   jsonResponse,
   verifyMetaSignature,
 } from "../_shared/whatsapp.ts";
-
-const encoder = new TextEncoder();
 
 async function sha256Hex(value: Uint8Array): Promise<string> {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", value));
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+function getSupabaseSecretKey(): string | undefined {
+  const direct = Deno.env.get("SUPABASE_SECRET_KEY") ??
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (direct) return direct;
+
+  // Current Supabase runtimes expose project secret keys as a JSON map.
+  const keysJson = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (!keysJson) return undefined;
+  try {
+    const keys = JSON.parse(keysJson) as Record<string, string>;
+    return keys.default;
+  } catch {
+    return undefined;
+  }
+}
+
 async function persistWebhookEvent(payload: unknown, eventHash: string) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const secretKey = Deno.env.get("SUPABASE_SECRET_KEY") ??
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const secretKey = getSupabaseSecretKey();
 
   if (!supabaseUrl || !secretKey) {
-    throw new Error("SUPABASE_URL and SUPABASE_SECRET_KEY are required");
+    throw new Error("Supabase URL and a project secret key are required");
   }
 
   const headers: Record<string, string> = {
@@ -65,7 +79,10 @@ Deno.serve(async (request: Request) => {
       return jsonResponse({ error: "META_VERIFY_TOKEN is not configured" }, 500);
     }
 
-    if (mode === "subscribe" && token === expectedToken && challenge !== null) {
+    if (
+      mode === "subscribe" && token !== null &&
+      constantTimeEqual(token, expectedToken) && challenge !== null
+    ) {
       return new Response(challenge, {
         status: 200,
         headers: { "Content-Type": "text/plain" },
