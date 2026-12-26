@@ -1,4 +1,7 @@
-import { jsonResponse } from "../_shared/whatsapp.ts";
+import {
+  constantTimeEqual,
+  jsonResponse,
+} from "../_shared/whatsapp.ts";
 
 const ALLOWED_MESSAGE_TYPES = new Set([
   "text",
@@ -37,7 +40,10 @@ Deno.serve(async (request: Request) => {
   if (!expectedApiKey) {
     return jsonResponse({ error: "WHATSAPP_SEND_API_KEY is not configured" }, 503);
   }
-  if (!suppliedApiKey || suppliedApiKey !== expectedApiKey) {
+  if (
+    !suppliedApiKey ||
+    !constantTimeEqual(suppliedApiKey, expectedApiKey)
+  ) {
     return jsonResponse({ error: "Unauthorized" }, 401);
   }
 
@@ -49,6 +55,9 @@ Deno.serve(async (request: Request) => {
     return jsonResponse({
       error: "META_ACCESS_TOKEN, WHATSAPP_PHONE_NUMBER_ID and META_GRAPH_API_VERSION are required",
     }, 500);
+  }
+  if (!/^\d+$/.test(phoneNumberId) || !/^v\d+\.\d+$/.test(graphVersion)) {
+    return jsonResponse({ error: "Invalid WhatsApp Phone Number ID or Graph API version configuration" }, 500);
   }
 
   let input: unknown;
