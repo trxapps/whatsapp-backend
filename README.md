@@ -17,7 +17,7 @@ URL: `/functions/v1/whatsapp-webhook`
 
 URL: `/functions/v1/whatsapp-send-messages`
 
-Requires `x-api-key: <WHATSAPP_SEND_API_KEY>`. This endpoint intentionally fails closed if the secret is not configured. Do not expose this key in browser code.
+Requires `x-api-key: <WHATSAPP_SEND_API_KEY>`. This endpoint intentionally fails closed if the secret is not configured. Do not expose this key in browser code; call this function from a trusted server/operator backend.
 
 Request body:
 
@@ -43,10 +43,8 @@ The `type` and `payload` are passed to the Meta messages endpoint after basic va
 | `WHATSAPP_PHONE_NUMBER_ID` | Meta messages endpoint |
 | `META_GRAPH_API_VERSION` | Versioned Graph API URL, e.g. the version enabled for your Meta app |
 | `WHATSAPP_SEND_API_KEY` | Protects the send-messages endpoint |
-| `SUPABASE_URL` | Webhook event persistence (provided by Supabase runtime) |
-| `SUPABASE_SECRET_KEY` | Webhook event persistence; legacy `SUPABASE_SERVICE_ROLE_KEY` is also accepted |
 
-Never commit real tokens or secrets.
+Supabase provides `SUPABASE_URL` and the project secret-key map `SUPABASE_SECRET_KEYS` in the Edge Function runtime. The webhook reads the `default` key from that map. For older projects, `SUPABASE_SERVICE_ROLE_KEY` is also supported. Do not commit real tokens or secrets.
 
 ## Database
 
